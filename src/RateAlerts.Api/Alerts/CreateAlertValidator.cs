@@ -28,9 +28,9 @@ public static class CreateAlertValidator
         {
             errors[BorrowerEmailField] = [$"borrowerEmail must be at most {MaxEmailLength} characters."];
         }
-        else if (!MailAddress.TryCreate(email, out _))
+        else if (!IsPlainAddress(email))
         {
-            errors[BorrowerEmailField] = ["borrowerEmail must be a valid email address."];
+            errors[BorrowerEmailField] = ["borrowerEmail must be a single email address such as name@example.com."];
         }
 
         if (!LoanProducts.Contains(request.LoanProduct, StringComparer.Ordinal))
@@ -52,5 +52,21 @@ public static class CreateAlertValidator
         }
 
         return errors;
+    }
+
+    /// <summary>True for one bare address whose domain has a dot, such as name@example.com.</summary>
+    private static bool IsPlainAddress(string email)
+    {
+        // MailAddress also reads display names and lists ("a@b.com, c@d.com" parses as c@d.com),
+        // so the address it finds must be the whole input. Quoted names and IP literals are not plain.
+        if (!MailAddress.TryCreate(email, out var parsed)
+            || parsed.Address != email
+            || email.Any(c => char.IsWhiteSpace(c) || c is '"' or '['))
+        {
+            return false;
+        }
+
+        var domainParts = parsed.Host.Split('.');
+        return domainParts.Length > 1 && domainParts.All(part => part.Length > 0);
     }
 }

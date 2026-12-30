@@ -40,7 +40,7 @@ _Default in italics is what will be implemented unless answered otherwise._
    - e. Response scale: System.Text.Json keeps trailing zeros, so POST `6.5` reads back from `numeric(5,3)` as `6.500`. Is `6.5` → `6.500` acceptable? _Yes: 201 and GET both return 3 decimals (`6.500`) so they always match; tests compare numerically._
    - f. Quoted numbers: ASP.NET's web JSON defaults accept `"targetRate": "6.5"`. _Reject; the contract says decimal (requires turning off `AllowReadingFromString`)._
 7. Boundaries: 15 valid, 0.001 valid, per `<=0 or >15`? _Yes._
-8. Email validity rule, max length, trim, lowercase? _Trim, `MailAddress` parse, max 254 chars, store lowercased so duplicate checks (Q18) can't be bypassed by case._
+8. Email validity rule, max length, trim, lowercase? _Decided: exactly one plain email address with a dot in the domain (`name@example.com`); anything else is a 400 naming borrowerEmail, including two addresses, a display name (`Bob <a@b.com>`), spaces or quotes, an IP address as the domain, or a domain with a leading, trailing or doubled dot. Trim surrounding whitespace, max 254 chars, store lowercased so duplicate checks (Q18) can't be bypassed by case._
 9. loanProduct case-sensitive? _Yes, exact match only._
 10. AC4: should the 400 name `loanProduct` like AC2/AC3? _Yes._
 11. createdAt format and source? _ISO 8601 UTC with `Z`, set by the app via `TimeProvider`._

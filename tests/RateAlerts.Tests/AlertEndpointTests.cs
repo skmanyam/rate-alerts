@@ -73,6 +73,47 @@ public class AlertEndpointTests(AlertsApiFactory factory) : IClassFixture<Alerts
     }
 
     [Theory]
+    // Display names and brackets
+    [InlineData("Bob <a@b.com>")]
+    [InlineData("<a@b.com>")]
+    [InlineData("a@b.com(note)")]
+    // More than one address
+    [InlineData("a@b.com, c@d.com")]
+    [InlineData("a@b.com,c@d.com")]
+    [InlineData("a@b.com; c@d.com")]
+    [InlineData("a@b.com;c@d.com")]
+    [InlineData("a@b.com c@d.com")]
+    // Spaces and quoted local parts
+    [InlineData("a b@c.com")]
+    [InlineData("a\u00a0b@c.com")]
+    [InlineData("\"a b\"@c.com")]
+    // No dot that separates two parts of the domain
+    [InlineData("x@y")]
+    [InlineData("a@.com")]
+    [InlineData("a@com.")]
+    [InlineData("a@b.com.")]
+    [InlineData("a@b..com")]
+    [InlineData("a@[1.2.3.4]")]
+    public async Task AC2_Post_NotOnePlainAddressWithDottedDomain_Returns400NamingBorrowerEmail(string email)
+    {
+        await AssertFieldErrorsAsync(await PostAsync(email: email), "borrowerEmail");
+    }
+
+    [Theory]
+    [InlineData("borrower@example.com")]
+    [InlineData("first.last+rates@example.com")]
+    [InlineData("borrower@mail.example.co.uk")]
+    [InlineData("o'neil_1@my-bank.example")]
+    public async Task Post_OrdinaryEmail_IsAcceptedUnchanged(string email)
+    {
+        var response = await PostAsync(email: email);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await ReadJsonAsync(response);
+        Assert.Equal(email, body.GetProperty("borrowerEmail").GetString());
+    }
+
+    [Theory]
     [InlineData(254, HttpStatusCode.Created)]
     [InlineData(255, HttpStatusCode.BadRequest)]
     public async Task Post_EmailLength_IsLimitedTo254(int length, HttpStatusCode expected)
